@@ -4,4 +4,4 @@ if (!username) {
     window.location.replace("/signin");
 }
 
-const socket = io("", { query: { username } });
+const socket = io("/game", { query: { username } });
