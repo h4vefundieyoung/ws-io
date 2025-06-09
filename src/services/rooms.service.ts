@@ -1,6 +1,9 @@
+import { SocketError } from "../errors/errors.js";
 import { MAXIMUM_USERS_FOR_ONE_ROOM } from "../socket/config.js";
+import { ErrorMessages } from "../types/index.js";
 
 interface RoomEntity {
+    gameStarted: boolean;
     name: string;
     players: RoomPlayer[];
 }
@@ -13,16 +16,24 @@ interface RoomPlayer {
 class RoomsService {
     private readonly rooms = new Map<string, RoomEntity>();
 
-    public createRoom(name: string, playerName: string): void {
+    public closeRoom(roomName: string): void {
+        this.rooms.delete(roomName);
+    }
+
+    public createRoom(name: string): void {
         if (this.rooms.has(name)) {
-            throw new Error("The room with that name already exists");
+            throw new SocketError(ErrorMessages.roomAlreadyExists, "room");
         }
 
-        const roomEntity = {
+        const roomEntity: RoomEntity = {
+            gameStarted: false,
             name,
-            players: [{ playerName, playerStatus: false }]
+            players: []
         };
         this.rooms.set(name, roomEntity);
+    }
+    public getRoom(roomName: string): null | RoomEntity {
+        return this.rooms.get(roomName) || null;
     }
 
     public getRooms(): typeof this.rooms {
@@ -32,31 +43,23 @@ class RoomsService {
     public joinRoom(roomName: string, playerName: string): void {
         const room = this.rooms.get(roomName);
 
-        if (!room || room.players.length === MAXIMUM_USERS_FOR_ONE_ROOM) {
-            throw new Error("The room is full");
+        if (room?.players.length === MAXIMUM_USERS_FOR_ONE_ROOM) {
+            throw new SocketError(ErrorMessages.roomHasNoSpace, "room");
         }
 
-        room.players.push({ playerName, playerStatus: false });
+        room?.players.push({ playerName, playerStatus: false });
     }
 
-    public leaveRooms(roomNames: string[], playerName: string): void {
-        for (const roomName of roomNames) {
-            const room = this.rooms.get(roomName);
+    public leaveRoom(roomName: string, playerName: string): null | number {
+        const room = this.rooms.get(roomName);
 
-            if (room) {
-                const players = (room.players = room.players.filter(
-                    ({ playerName: _playerName }) => playerName !== _playerName
-                ));
-
-                if (players.length === Number(null)) {
-                    this.closeRoom(roomName);
-                }
-            }
+        if (!room) {
+            return null;
         }
-    }
 
-    private closeRoom(roomName: string): void {
-        this.rooms.delete(roomName);
+        room.players = room.players.filter(({ playerName: _playerName }) => _playerName !== playerName);
+
+        return room.players.length;
     }
 }
 

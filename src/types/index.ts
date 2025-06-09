@@ -1,9 +1,12 @@
 export {
     type ClientGameEvents,
+    ErrorMessages,
+    type ErrorTypes,
     type GameNamespace,
     type GameSocket,
-    namespaces,
     type RoomData,
     type ServerGameEvents,
-    type SocketData
+    type SocketData,
+    type WSError
 } from "./namespaces/index.js";
+export { namespaces } from "./namespaces/index.js";
