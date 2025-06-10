@@ -10,9 +10,19 @@ if (!username) {
 
 const socket = io("/game", { query: { username } });
 
-socket.on("error", ({ type, message }) => {
-    sessionStorage.removeItem("username");
-    showMessageModal({ message, onClose: type === "user" ? () => window.location.replace("/signin") : undefined });
+socket.on("error", (error) => {
+    const { type, message } = JSON.parse(error);
+
+    showMessageModal({
+        message,
+        onClose:
+            type === "user"
+                ? () => {
+                      sessionStorage.removeItem("username");
+                      window.location.replace("/signin");
+                  }
+                : undefined
+    });
 });
 
 initRoomEventsHandler(socket);

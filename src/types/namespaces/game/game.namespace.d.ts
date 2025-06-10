@@ -3,7 +3,7 @@ import { type Namespace, type Socket } from "socket.io";
 type ClientGameEvents = GameEvents & RoomEvents;
 
 interface GameEvents {
-    gameStarted(): void;
+    gameStarted(textId: number): void;
     gameTimer(time: number): void;
     pregameTimer(timer: number): void;
     timerStarted(): void;

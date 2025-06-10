@@ -20,7 +20,7 @@ const socketHandler = (io: Server): void => {
         const isUniqueName = nsSockets.every(({ data: { username } }) => _username !== username);
 
         if (!isUniqueName) {
-            socket.emit("error", JSON.stringify(new SocketError(ErrorMessages.usernameRequired, "user")));
+            socket.emit("error", JSON.stringify(new SocketError(ErrorMessages.userAlreadyExists, "user")));
             socket.disconnect();
         }
 

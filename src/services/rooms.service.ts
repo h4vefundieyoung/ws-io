@@ -17,7 +17,12 @@ class RoomsService {
     }
 
     public closeRoom(roomName: string): void {
-        this.rooms.delete(roomName);
+        const room = this.rooms.get(roomName);
+
+        if (room) {
+            this.rooms.delete(roomName);
+            room.game.stopGame();
+        }
     }
 
     public createRoom(name: string, game: Game): void {

@@ -3,6 +3,7 @@ import http from "node:http";
 import { Server } from "socket.io";
 
 import { PORT, STATIC_PATH } from "./config.js";
+import { texts } from "./data.js";
 import { rootRouter } from "./routes/routes.js";
 import { socketHandler } from "./socket/socket.js";
 
@@ -13,6 +14,18 @@ const socketIo = new Server(httpServer);
 app.use(express.static(STATIC_PATH));
 
 rootRouter(app);
+
+app.get("/game/texts/:id", (request, response): void => {
+    const { id } = request.params;
+
+    if (!texts[id]) {
+        response.send("NOT FOUND");
+
+        return;
+    }
+
+    response.send(texts[id]);
+});
 
 app.get("*any", (_request, response) => {
     response.redirect("/signin");

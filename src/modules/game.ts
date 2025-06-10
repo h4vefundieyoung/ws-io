@@ -1,20 +1,28 @@
+import { texts } from "../data.js";
+import { getRandom } from "../helpers/get-random.js";
 import { SECONDS_FOR_GAME, SECONDS_TIMER_BEFORE_START_GAME } from "../socket/config.js";
 import { type GameNamespace } from "../types/index.js";
 
 class Game {
-    inrevalId: null | ReturnType<typeof setTimeout>;
+    intervalId: null | ReturnType<typeof setTimeout>;
     namespace: GameNamespace;
     room: string;
 
     constructor(namespace: GameNamespace, room: string) {
         this.namespace = namespace;
         this.room = room;
-        this.inrevalId = null;
+        this.intervalId = null;
     }
 
     public async startGame(): Promise<void> {
-        this.namespace.to(this.room).emit("gameStarted");
+        this.namespace.to(this.room).emit("gameStarted", getRandom(Number(null), --texts.length));
         await this.setGameTimer();
+    }
+
+    public stopGame(): void {
+        if (this.intervalId) {
+            clearInterval(this.intervalId);
+        }
     }
 
     private async setGameTimer(): Promise<void> {
@@ -49,7 +57,7 @@ class Game {
                 }
 
                 callback(currentTime--);
-                this.inrevalId = setTimeout(recursiveTimeout, interval);
+                this.intervalId = setTimeout(recursiveTimeout, interval);
             }).bind(this);
 
             recursiveTimeout();
