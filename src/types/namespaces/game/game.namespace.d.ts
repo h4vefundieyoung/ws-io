@@ -6,6 +6,7 @@ interface ClientGameEvents {
     error(error: string): void;
     playerJoinedRoom(roomName: string, playersInRoom: number, player: string): void;
     playerLeftRoom(roomName: string, playersInRoom: number, player: string): void;
+    readinessUpdate(userName: string, status: boolean): void;
     roomClosed(roomName: string): void;
     roomOpened(roomName: string, playersInRoom: number): void;
 }
@@ -30,9 +31,10 @@ interface RoomPlayer {
 }
 
 interface ServerGameEvents {
-    createRoom(roomName: string, acknowledgment?: () => void): void;
-    joinRoom(roomName: string, acknowledgment?: () => void): void;
-    leaveRoom(acknowledgment?: () => void): void;
+    createRoom(roomName: string, acknowledgement?: () => void): void;
+    joinRoom(roomName: string, acknowledgement?: () => void): void;
+    leaveRoom(acknowledgement?: () => void): void;
+    toggleReadiness(acknowledgement?: () => void);
 }
 
 interface SocketData {

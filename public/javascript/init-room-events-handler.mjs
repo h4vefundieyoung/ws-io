@@ -44,6 +44,7 @@ const initButtonHandlers = (socket) => {
             }
         });
     };
+
     const leaveRoomButtonHandler = async () => {
         socket.emit("leaveRoom");
         currentRoom = null;
@@ -51,8 +52,14 @@ const initButtonHandlers = (socket) => {
         userWrapper.innerHTML = "";
     };
 
+    const toggleReadinessHandler = () => {
+        socket.emit("toggleReadiness");
+        rdyBtn.textContent = rdyBtn.textContent === "READY" ? "NOT READY" : "READY";
+    };
+
     addRoomBtn.addEventListener("click", createRoomButtonHandler);
     quitBtn.addEventListener("click", leaveRoomButtonHandler);
+    rdyBtn.addEventListener("click", toggleReadinessHandler);
 };
 
 const initRoomEventsHandler = (socket) => {
@@ -108,12 +115,17 @@ const initRoomEventsHandler = (socket) => {
         appendRoomElement({ name: roomName, numberOfUsers: playersInRoom, onJoin: joinRoomButtonHandler });
     };
 
+    const onReadinessUpdate = (username, ready) => {
+        changeReadyStatus({ username, ready });
+    };
+
     socket.on("avaibleRooms", onAvaibleRooms);
     socket.on("roomOpened", onRoomOpened);
     socket.on("roomClosed", removeRoomElement);
     socket.on("playerJoinedRoom", onPlayerJoin);
     socket.on("playerLeftRoom", onPlayerleft);
     socket.on("currentRoomData", onCurrentRoomData);
+    socket.on("readinessUpdate", onReadinessUpdate);
 
     initButtonHandlers(socket);
 };

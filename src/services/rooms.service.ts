@@ -5,6 +5,12 @@ import { ErrorMessages, type RoomEntity } from "../types/index.js";
 class RoomsService {
     private readonly rooms = new Map<string, RoomEntity>();
 
+    checkRoomReadiness(roomName: string): boolean {
+        const room = this.rooms.get(roomName);
+
+        return room?.players.every(({ playerStatus }) => playerStatus) || false;
+    }
+
     public closeRoom(roomName: string): void {
         this.rooms.delete(roomName);
     }
@@ -49,6 +55,17 @@ class RoomsService {
         room.players = room.players.filter(({ playerName: _playerName }) => _playerName !== playerName);
 
         return room.players.length;
+    }
+
+    public toggleReadiness(roomName: string, playerName: string): boolean {
+        const room = this.rooms.get(roomName);
+        const player = room?.players.find(({ playerName: _playerName }) => playerName === _playerName);
+
+        if (player) {
+            player.playerStatus = !player.playerStatus;
+        }
+
+        return player?.playerStatus || false;
     }
 }
 
