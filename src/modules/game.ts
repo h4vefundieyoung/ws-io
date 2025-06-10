@@ -1,0 +1,60 @@
+import { SECONDS_FOR_GAME, SECONDS_TIMER_BEFORE_START_GAME } from "../socket/config.js";
+import { type GameNamespace } from "../types/index.js";
+
+class Game {
+    inrevalId: null | ReturnType<typeof setTimeout>;
+    namespace: GameNamespace;
+    room: string;
+
+    constructor(namespace: GameNamespace, room: string) {
+        this.namespace = namespace;
+        this.room = room;
+        this.inrevalId = null;
+    }
+
+    public async startGame(): Promise<void> {
+        this.namespace.to(this.room).emit("gameStarted");
+        await this.setGameTimer();
+    }
+
+    private async setGameTimer(): Promise<void> {
+        await this.setPreGameTimer();
+        this.namespace.to(this.room).emit("timerStarted");
+
+        const emmiter = ((time: number): void => {
+            this.namespace.to(this.room).emit("gameTimer", time);
+        }).bind(this);
+
+        await this.setTimer(SECONDS_FOR_GAME, emmiter);
+    }
+
+    private setPreGameTimer(): Promise<void> {
+        const emmiter = ((time: number): void => {
+            this.namespace.to(this.room).emit("pregameTimer", time);
+        }).bind(this);
+
+        return this.setTimer(SECONDS_TIMER_BEFORE_START_GAME, emmiter);
+    }
+
+    private setTimer(time: number, callback: (time: number) => void): Promise<void> {
+        return new Promise((resolve) => {
+            const interval = 1000;
+            let currentTime = time;
+
+            const recursiveTimeout = ((): void => {
+                if (!currentTime) {
+                    resolve();
+
+                    return;
+                }
+
+                callback(currentTime--);
+                this.inrevalId = setTimeout(recursiveTimeout, interval);
+            }).bind(this);
+
+            recursiveTimeout();
+        });
+    }
+}
+
+export { Game };

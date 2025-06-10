@@ -1,9 +1,14 @@
 import { SocketError } from "../errors/errors.js";
+import { type Game } from "../modules/game.js";
 import { MAXIMUM_USERS_FOR_ONE_ROOM } from "../socket/config.js";
 import { ErrorMessages, type RoomEntity } from "../types/index.js";
 
+interface ExtendedRoomEntity extends RoomEntity {
+    game: Game;
+}
+
 class RoomsService {
-    private readonly rooms = new Map<string, RoomEntity>();
+    private readonly rooms = new Map<string, ExtendedRoomEntity>();
 
     checkRoomReadiness(roomName: string): boolean {
         const room = this.rooms.get(roomName);
@@ -15,22 +20,24 @@ class RoomsService {
         this.rooms.delete(roomName);
     }
 
-    public createRoom(name: string): void {
+    public createRoom(name: string, game: Game): void {
         if (this.rooms.has(name)) {
             throw new SocketError(ErrorMessages.roomAlreadyExists, "room");
         }
 
-        const roomEntity: RoomEntity = {
+        const roomEntity: ExtendedRoomEntity = {
+            game,
             gameStarted: false,
             name,
             players: []
         };
+
         this.rooms.set(name, roomEntity);
     }
-    public getRoom(roomName: string): null | RoomEntity {
+
+    public getRoom(roomName: string): ExtendedRoomEntity | null {
         return this.rooms.get(roomName) || null;
     }
-
     public getRooms(): typeof this.rooms {
         return this.rooms;
     }
@@ -55,6 +62,16 @@ class RoomsService {
         room.players = room.players.filter(({ playerName: _playerName }) => _playerName !== playerName);
 
         return room.players.length;
+    }
+
+    async startGame(roomName: string): Promise<void> {
+        const room = this.rooms.get(roomName);
+
+        if (room) {
+            room.gameStarted = true;
+            await room.game.startGame();
+            room.gameStarted = false;
+        }
     }
 
     public toggleReadiness(roomName: string, playerName: string): boolean {

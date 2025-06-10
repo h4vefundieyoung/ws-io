@@ -1,15 +1,12 @@
 import { appendRoomElement, updateNumberOfUsersInRoom, removeRoomElement } from "./views/room.mjs";
 import { showMessageModal, showInputModal } from "./views/modal.mjs";
-import { appendUserElement, changeReadyStatus, setProgress, removeUserElement } from "./views/user.mjs";
+import { appendUserElement, changeReadyStatus, removeUserElement } from "./views/user.mjs";
 
 const gamePage = document.getElementById("game-page");
 const roomsPage = document.getElementById("rooms-page");
 const quitBtn = document.getElementById("quit-room-btn");
 const rdyBtn = document.getElementById("ready-btn");
 const roomHeading = document.getElementById("room-name");
-const preTimer = document.getElementById("timer");
-const textContainer = document.getElementById("text-container");
-const timer = document.getElementById("game-timer-seconds");
 const userWrapper = document.getElementById("users-wrapper");
 const addRoomBtn = document.getElementById("add-room-btn");
 
@@ -34,7 +31,7 @@ const initButtonHandlers = (socket) => {
             title: "Enter room name",
             onSubmit: async (value) => {
                 try {
-                    await socket.emitWithAck("createRoom", value);
+                    socket.emit("createRoom", value);
                     toggleView();
                     setRoomName(value);
                     currentRoom = value;
@@ -130,4 +127,4 @@ const initRoomEventsHandler = (socket) => {
     initButtonHandlers(socket);
 };
 
-export { initRoomEventsHandler, gamePage, roomsPage, toggleView, setRoomName };
+export { initRoomEventsHandler, gamePage, roomsPage, toggleView, setRoomName, quitBtn, rdyBtn };
