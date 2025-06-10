@@ -21,7 +21,7 @@ class RoomsService {
 
         if (room) {
             this.rooms.delete(roomName);
-            room.game.stopGame();
+            this.stopGame(roomName);
         }
     }
 
@@ -43,6 +43,7 @@ class RoomsService {
     public getRoom(roomName: string): ExtendedRoomEntity | null {
         return this.rooms.get(roomName) || null;
     }
+
     public getRooms(): typeof this.rooms {
         return this.rooms;
     }
@@ -73,8 +74,18 @@ class RoomsService {
         const room = this.rooms.get(roomName);
 
         if (room) {
+            const players = room.players.map(({ playerName }) => playerName);
             room.gameStarted = true;
-            await room.game.startGame();
+            await room.game.startGame(players);
+            room.gameStarted = false;
+        }
+    }
+
+    stopGame(roomName: string): void {
+        const room = this.rooms.get(roomName);
+
+        if (room) {
+            room.game.stopGame();
             room.gameStarted = false;
         }
     }
@@ -88,6 +99,14 @@ class RoomsService {
         }
 
         return player?.playerStatus || false;
+    }
+
+    updateGameProgress(roomName: string, typed: string, username: string): void {
+        const room = this.rooms.get(roomName);
+
+        if (room) {
+            room.game.emitProgress(typed, username);
+        }
     }
 }
 

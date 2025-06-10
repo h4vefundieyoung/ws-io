@@ -1,5 +1,6 @@
 import { rdyBtn, quitBtn } from "./init-room-events-handler.mjs";
 import { createElement } from "./helpers/dom-helper.mjs";
+import { setProgress } from "./views/user.mjs";
 
 const preTimer = document.getElementById("timer");
 const textContainer = document.getElementById("text-container");
@@ -29,16 +30,19 @@ const initGameEventsHandler = (socket) => {
             if (textElements[++pivot]) {
                 textElements[pivot].classList.toggle("current-char");
             }
+
+            socket.emit("updateProgress", key);
         }
     };
 
-    const onGameStart = async (textId) => {
+    const gameStartHandler = async (textId) => {
         toggleGameDisplayState();
         const url = `./game/texts/${textId}`;
         const response = await fetch(url);
         const text = await response.text();
 
         pivot = 0;
+
         textElements = text.split("").map((char, index) => {
             const span = createElement({ tagName: "span", attributes: { "data-index": index } });
             span.textContent = char;
@@ -47,13 +51,13 @@ const initGameEventsHandler = (socket) => {
 
         textContainer.innerHTML = "";
         textContainer.append(...textElements);
-
+        console.log(textElements);
         textElements[pivot].classList.toggle("current-char");
 
         window.addEventListener("keydown", keyDownEventHandler);
     };
 
-    const onTimerStart = () => {
+    const timerStartHandler = () => {
         preTimer.classList.toggle("display-none");
         timerContainer.classList.toggle("display-none");
         textContainer.classList.toggle("display-none");
@@ -67,10 +71,15 @@ const initGameEventsHandler = (socket) => {
         timer.textContent = currentTime;
     };
 
+    const progressUpdateHandler = (progress, username) => {
+        setProgress({ username, progress });
+    };
+
     socket.on("gameTimer", gameTimerHandler);
     socket.on("pregameTimer", pregameTimerHandler);
-    socket.on("gameStarted", onGameStart);
-    socket.on("timerStarted", onTimerStart);
+    socket.on("gameStarted", gameStartHandler);
+    socket.on("timerStarted", timerStartHandler);
+    socket.on("gameProgressUpdate", progressUpdateHandler);
 };
 
 export { initGameEventsHandler };

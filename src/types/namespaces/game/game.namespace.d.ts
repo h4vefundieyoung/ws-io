@@ -3,9 +3,10 @@ import { type Namespace, type Socket } from "socket.io";
 type ClientGameEvents = GameEvents & RoomEvents;
 
 interface GameEvents {
+    gameProgressUpdate(progress: number, username: string): void;
     gameStarted(textId: number): void;
     gameTimer(time: number): void;
-    pregameTimer(timer: number): void;
+    pregameTimer(time: number): void;
     timerStarted(): void;
 }
 
@@ -44,6 +45,7 @@ interface ServerGameEvents {
     joinRoom(roomName: string, acknowledgement?: () => void): void;
     leaveRoom(acknowledgement?: () => void): void;
     toggleReadiness(acknowledgement?: () => void);
+    updateProgress(char: string);
 }
 
 interface SocketData {

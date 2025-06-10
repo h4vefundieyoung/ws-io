@@ -84,7 +84,7 @@ const initRoomsHandler = (socket: GameSocket, namespace: GameNamespace): void =>
         }
     };
 
-    const onToggleReadiness = (acknowledgement?: () => void): void => {
+    const toggleReadiness = (acknowledgement?: () => void): void => {
         const { currentRoom, username } = socket.data;
 
         if (currentRoom) {
@@ -102,9 +102,16 @@ const initRoomsHandler = (socket: GameSocket, namespace: GameNamespace): void =>
         }
     };
 
+    const updateProgress = (typed: string): void => {
+        const { currentRoom, username } = socket.data;
+
+        if (currentRoom) {
+            roomsService.updateGameProgress(currentRoom, typed, username);
+        }
+    };
+
     const disconnectHandler = (): void => {
         const { currentRoom, username } = socket.data;
-        socket.removeAllListeners();
 
         if (currentRoom) {
             const playersLeft = roomsService.leaveRoom(currentRoom, username);
@@ -124,7 +131,8 @@ const initRoomsHandler = (socket: GameSocket, namespace: GameNamespace): void =>
     socket.on("createRoom", createRoomHandler);
     socket.on("joinRoom", joinRoomHandler);
     socket.on("leaveRoom", leaveRoomHandler);
-    socket.on("toggleReadiness", onToggleReadiness);
+    socket.on("toggleReadiness", toggleReadiness);
+    socket.on("updateProgress", updateProgress);
 };
 
 export { initRoomsHandler };
