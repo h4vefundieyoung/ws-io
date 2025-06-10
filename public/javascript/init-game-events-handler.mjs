@@ -13,18 +13,44 @@ const toggleGameDisplayState = () => {
 };
 
 const initGameEventsHandler = (socket) => {
+    let textElements;
+    let pivot;
+
+    const keyDownEventHandler = ({ key }) => {
+        if (pivot === textElements.length) {
+            return;
+        }
+
+        const element = textElements[pivot];
+        if (key === element.textContent) {
+            element.classList.toggle("current-char");
+            element.classList.toggle("char-typed");
+
+            if (textElements[++pivot]) {
+                textElements[pivot].classList.toggle("current-char");
+            }
+        }
+    };
+
     const onGameStart = async (textId) => {
         toggleGameDisplayState();
         const url = `./game/texts/${textId}`;
         const response = await fetch(url);
         const text = await response.text();
-        const gameCharacters = text.split("").map((char, index) => {
+
+        pivot = 0;
+        textElements = text.split("").map((char, index) => {
             const span = createElement({ tagName: "span", attributes: { "data-index": index } });
             span.textContent = char;
             return span;
         });
+
         textContainer.innerHTML = "";
-        textContainer.append(...gameCharacters);
+        textContainer.append(...textElements);
+
+        textElements[pivot].classList.toggle("current-char");
+
+        window.addEventListener("keydown", keyDownEventHandler);
     };
 
     const onTimerStart = () => {

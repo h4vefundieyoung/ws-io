@@ -72,3 +72,11 @@
 .finished {
     background-color: greenyellow !important;
 }
+
+.char-typed {
+    background-color: green;
+}
+
+.current-char {
+    text-decoration: underline;
+}

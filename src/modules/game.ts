@@ -15,7 +15,11 @@ class Game {
     }
 
     public async startGame(): Promise<void> {
-        this.namespace.to(this.room).emit("gameStarted", getRandom(Number(null), --texts.length));
+        const min = 0;
+        // eslint-disable-next-line @typescript-eslint/no-magic-numbers
+        const max = texts.length - 1;
+
+        this.namespace.to(this.room).emit("gameStarted", getRandom(min, max));
         await this.setGameTimer();
     }
 
