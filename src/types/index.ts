@@ -5,6 +5,7 @@ export {
     type GameNamespace,
     type GameSocket,
     type RoomData,
+    type RoomEntity,
     type ServerGameEvents,
     type SocketData,
     type WSError

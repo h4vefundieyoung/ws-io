@@ -4,6 +4,7 @@ export {
     type GameNamespace,
     type GameSocket,
     type RoomData,
+    type RoomEntity,
     type ServerGameEvents,
     type SocketData
 } from "./game/game.namespace.js";

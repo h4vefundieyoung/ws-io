@@ -1,10 +1,17 @@
 import { appendRoomElement, updateNumberOfUsersInRoom, removeRoomElement } from "./views/room.mjs";
-import { showMessageModal } from "./views/modal.mjs";
+import { showMessageModal, showInputModal } from "./views/modal.mjs";
+import { appendUserElement, changeReadyStatus, setProgress, removeUserElement } from "./views/user.mjs";
 
 const gamePage = document.getElementById("game-page");
 const roomsPage = document.getElementById("rooms-page");
 const quitBtn = document.getElementById("quit-room-btn");
+const rdyBtn = document.getElementById("ready-btn");
 const roomHeading = document.getElementById("room-name");
+const preTimer = document.getElementById("timer");
+const textContainer = document.getElementById("text-container");
+const timer = document.getElementById("game-timer-seconds");
+const userWrapper = document.getElementById("users-wrapper");
+const addRoomBtn = document.getElementById("add-room-btn");
 
 const toggleView = () => {
     gamePage.classList.toggle("display-none");
@@ -15,45 +22,100 @@ const setRoomName = (name) => {
     roomHeading.textContent = name;
 };
 
-const initRoomEventsHandler = (socket) => {
-    const updateRoomHandler = (name, numberOfUsers) => {
-        updateNumberOfUsersInRoom({ name, numberOfUsers });
-    };
+const isCurrentUser = (username) => {
+    return username === sessionStorage.getItem("username");
+};
 
-    const leaveRoomHandler = async () => {
+let currentRoom;
+
+const initButtonHandlers = (socket) => {
+    const createRoomButtonHandler = () => {
+        showInputModal({
+            title: "Enter room name",
+            onSubmit: async (value) => {
+                try {
+                    await socket.emitWithAck("createRoom", value);
+                    toggleView();
+                    setRoomName(value);
+                    currentRoom = value;
+                } catch (e) {
+                    showMessageModal({ message: JSON.stringify(e) });
+                }
+            }
+        });
+    };
+    const leaveRoomButtonHandler = async () => {
         socket.emit("leaveRoom");
+        currentRoom = null;
         toggleView();
+        userWrapper.innerHTML = "";
     };
 
-    const joinRoomHandler = async ({ target }) => {
+    addRoomBtn.addEventListener("click", createRoomButtonHandler);
+    quitBtn.addEventListener("click", leaveRoomButtonHandler);
+};
+
+const initRoomEventsHandler = (socket) => {
+    const joinRoomButtonHandler = async ({ target }) => {
         try {
             const roomName = target.closest(".room").dataset.roomName;
             await socket.emit("joinRoom", roomName);
             toggleView();
             setRoomName(roomName);
+            currentRoom = roomName;
         } catch (e) {
             showMessageModal({ message: JSON.stringify(e) });
         }
     };
 
-    socket.on("avaibleRooms", (rooms) => {
-        for (const room of rooms) {
-            appendRoomElement({ name: room.roomName, numberOfUsers: room.playersInRoom, onJoin: joinRoomHandler });
+    const onCurrentRoomData = (roomdata) => {
+        roomdata.players.forEach((player) =>
+            appendUserElement({
+                username: player.playerName,
+                ready: player.status,
+                isCurrentUser: isCurrentUser(player.playerName)
+            })
+        );
+    };
+
+    const onPlayerleft = (roomName, numberOfUsers, username) => {
+        if (roomName === currentRoom) {
+            removeUserElement(username);
         }
-    });
 
-    socket.on("roomOpened", (roomName, playersInRoom) => {
-        appendRoomElement({ name: roomName, numberOfUsers: playersInRoom, onJoin: joinRoomHandler });
-    });
+        updateNumberOfUsersInRoom({ name: roomName, numberOfUsers });
+    };
 
-    socket.on("roomClosed", (roomName) => {
-        removeRoomElement(roomName);
-    });
+    const onPlayerJoin = (roomName, numberOfUsers, username) => {
+        if (roomName === currentRoom) {
+            appendUserElement({ username, ready: false, isCurrentUser: isCurrentUser(username) });
+        }
 
-    socket.on("playerJoinedRoom", updateRoomHandler);
-    socket.on("playerLeftRoom", updateRoomHandler);
+        updateNumberOfUsersInRoom({ name: roomName, numberOfUsers });
+    };
 
-    quitBtn.addEventListener("click", leaveRoomHandler);
+    const onAvaibleRooms = (rooms) => {
+        for (const room of rooms) {
+            appendRoomElement({
+                name: room.roomName,
+                numberOfUsers: room.playersInRoom,
+                onJoin: joinRoomButtonHandler
+            });
+        }
+    };
+
+    const onRoomOpened = (roomName, playersInRoom) => {
+        appendRoomElement({ name: roomName, numberOfUsers: playersInRoom, onJoin: joinRoomButtonHandler });
+    };
+
+    socket.on("avaibleRooms", onAvaibleRooms);
+    socket.on("roomOpened", onRoomOpened);
+    socket.on("roomClosed", removeRoomElement);
+    socket.on("playerJoinedRoom", onPlayerJoin);
+    socket.on("playerLeftRoom", onPlayerleft);
+    socket.on("currentRoomData", onCurrentRoomData);
+
+    initButtonHandlers(socket);
 };
 
 export { initRoomEventsHandler, gamePage, roomsPage, toggleView, setRoomName };

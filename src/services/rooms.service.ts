@@ -1,17 +1,6 @@
 import { SocketError } from "../errors/errors.js";
 import { MAXIMUM_USERS_FOR_ONE_ROOM } from "../socket/config.js";
-import { ErrorMessages } from "../types/index.js";
-
-interface RoomEntity {
-    gameStarted: boolean;
-    name: string;
-    players: RoomPlayer[];
-}
-
-interface RoomPlayer {
-    playerName: string;
-    playerStatus: boolean;
-}
+import { ErrorMessages, type RoomEntity } from "../types/index.js";
 
 class RoomsService {
     private readonly rooms = new Map<string, RoomEntity>();
