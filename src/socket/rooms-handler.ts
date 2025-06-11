@@ -154,12 +154,15 @@ const initRoomsHandler = (socket: GameSocket, namespace: GameNamespace): void =>
                 socket.broadcast.emit("roomClosed", currentRoom);
             } else if (playersLeft) {
                 socket.broadcast.emit("playerLeftRoom", currentRoom, playersLeft, username);
+
+                if (roomsService.checkRoomReadiness(currentRoom)) {
+                    void startGame(currentRoom);
+                }
             }
         }
     };
 
     socket.emit("avaibleRooms", rooms);
-
     socket.on("disconnect", disconnectHandler);
     socket.on("createRoom", createRoomHandler);
     socket.on("joinRoom", joinRoomHandler);

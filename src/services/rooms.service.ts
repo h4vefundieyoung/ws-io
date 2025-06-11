@@ -13,7 +13,11 @@ class RoomsService {
     checkRoomReadiness(roomName: string): boolean {
         const room = this.rooms.get(roomName);
 
-        return room?.players.every(({ playerStatus }) => playerStatus) || false;
+        if (!room?.players.length) {
+            return false;
+        }
+
+        return room.players.every(({ playerStatus }) => playerStatus);
     }
 
     public closeRoom(roomName: string): void {
