@@ -1,6 +1,6 @@
 import { showMessageModal } from "./views/modal.mjs";
-import { initRoomEventsHandler } from "./init-room-events-handler.mjs";
-import { initGameEventsHandler } from "./init-game-events-handler.mjs";
+import { initRoomEventHandlers } from "./init-room-event-handlers.mjs";
+import { initGameEventHandlers } from "./init-game-event-handlers.mjs";
 
 const username = sessionStorage.getItem("username");
 
@@ -10,20 +10,23 @@ if (!username) {
 
 const socket = io("/game", { query: { username } });
 
+const userErrorHandler = () => {
+    sessionStorage.removeItem("username");
+    window.location.replace("/signin");
+};
+
+const errorHandler = () => {
+    console.log("error");
+};
+
 socket.on("error", (error) => {
     const { type, message } = JSON.parse(error);
 
     showMessageModal({
         message,
-        onClose:
-            type === "user"
-                ? () => {
-                      sessionStorage.removeItem("username");
-                      window.location.replace("/signin");
-                  }
-                : undefined
+        onClose: type === "user" ? userErrorHandler : errorHandler
     });
 });
 
-initRoomEventsHandler(socket);
-initGameEventsHandler(socket);
+initRoomEventHandlers(socket);
+initGameEventHandlers(socket);

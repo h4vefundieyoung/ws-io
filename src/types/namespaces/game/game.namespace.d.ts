@@ -1,8 +1,9 @@
 import { type Namespace, type Socket } from "socket.io";
 
+type Acknowledgement = () => void;
 type ClientGameEvents = GameEvents & RoomEvents;
-
 interface GameEvents {
+    gameEnd(results: string[]): void;
     gameProgressUpdate(progress: number, username: string): void;
     gameStarted(textId: number): void;
     gameTimer(time: number): void;
@@ -41,10 +42,10 @@ interface RoomPlayer {
 }
 
 interface ServerGameEvents {
-    createRoom(roomName: string, acknowledgement?: () => void): void;
-    joinRoom(roomName: string, acknowledgement?: () => void): void;
-    leaveRoom(acknowledgement?: () => void): void;
-    toggleReadiness(acknowledgement?: () => void);
+    createRoom(roomName: string, acknowledgement?: Acknowledgement): void;
+    joinRoom(roomName: string, acknowledgement?: Acknowledgement): void;
+    leaveRoom(acknowledgement?: Acknowledgement): void;
+    toggleReadiness(acknowledgement: Acknowledgement): void;
     updateProgress(char: string);
 }
 
@@ -54,6 +55,7 @@ interface SocketData {
 }
 
 export {
+    type Acknowledgement,
     type ClientGameEvents,
     type GameNamespace,
     type GameSocket,

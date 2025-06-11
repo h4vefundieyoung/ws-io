@@ -44,8 +44,24 @@ class RoomsService {
         return this.rooms.get(roomName) || null;
     }
 
+    getRoomPlayers(roomName: string): RoomEntity["players"] {
+        const room = this.rooms.get(roomName);
+
+        return room ? room.players : [];
+    }
+
     public getRooms(): typeof this.rooms {
         return this.rooms;
+    }
+
+    invalidateRoomReadiness(roomName: string): void {
+        const room = this.rooms.get(roomName);
+
+        if (room) {
+            for (const player of room.players) {
+                player.playerStatus = false;
+            }
+        }
     }
 
     public joinRoom(roomName: string, playerName: string): void {
@@ -66,6 +82,7 @@ class RoomsService {
         }
 
         room.players = room.players.filter(({ playerName: _playerName }) => _playerName !== playerName);
+        room.game.removePlayer(playerName);
 
         return room.players.length;
     }
@@ -101,11 +118,11 @@ class RoomsService {
         return player?.playerStatus || false;
     }
 
-    updateGameProgress(roomName: string, typed: string, username: string): void {
+    updateGameProgress(roomName: string, char: string, username: string): void {
         const room = this.rooms.get(roomName);
 
         if (room) {
-            room.game.emitProgress(typed, username);
+            room.game.emitProgress(char, username);
         }
     }
 }

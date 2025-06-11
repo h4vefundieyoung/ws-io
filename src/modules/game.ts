@@ -4,15 +4,21 @@ import { SECONDS_FOR_GAME, SECONDS_TIMER_BEFORE_START_GAME } from "../socket/con
 import { type GameNamespace } from "../types/index.js";
 
 interface GamePlayerList {
+    placement: number;
     progress: number;
     typed: string;
 }
 
+const hundredPercent = 100;
+
 class Game {
+    currentPlace: number;
+    gameDone: boolean;
+    gameResolver: ((value: PromiseLike<void> | void) => void) | null;
     gameText: string;
     intervalId: null | ReturnType<typeof setTimeout>;
     namespace: GameNamespace;
-    playerList: Map<string, GamePlayerList>;
+    playerList = new Map<string, GamePlayerList>();
     room: string;
 
     constructor(namespace: GameNamespace, room: string) {
@@ -21,6 +27,9 @@ class Game {
         this.room = room;
         this.intervalId = null;
         this.gameText = "";
+        this.currentPlace = 1;
+        this.gameResolver = null;
+        this.gameDone = false;
     }
 
     public emitProgress(typed: string, username: string): void {
@@ -28,9 +37,24 @@ class Game {
 
         if (player) {
             player.typed += typed;
-            // eslint-disable-next-line @typescript-eslint/no-magic-numbers
-            const progress = Math.ceil(player.typed.length / (this.gameText.length / 100));
-            this.namespace.to(this.room).emit("gameProgressUpdate", progress, username);
+            player.progress = Math.ceil(player.typed.length / (this.gameText.length / hundredPercent));
+            this.namespace.to(this.room).emit("gameProgressUpdate", player.progress, username);
+
+            if (player.progress === hundredPercent) {
+                player.placement = this.currentPlace++;
+            }
+
+            if (this.checkGameEnd()) {
+                this.endGame();
+            }
+        }
+    }
+
+    public removePlayer(playerName: string): void {
+        this.playerList.delete(playerName);
+
+        if (this.checkGameEnd()) {
+            this.endGame();
         }
     }
 
@@ -41,31 +65,70 @@ class Game {
         const random = getRandom(min, max);
 
         for (const player of players) {
-            this.playerList.set(player, { progress: 0, typed: "" });
+            this.playerList.set(player, { placement: 0, progress: 0, typed: "" });
         }
 
+        this.gameDone = false;
         this.gameText = texts[random];
         this.namespace.to(this.room).emit("gameStarted", random);
 
+        await this.setPreGameTimer();
         await this.setGameTimer();
+
+        // eslint-disable-next-line @typescript-eslint/no-unnecessary-condition
+        if (!this.gameDone) {
+            this.endGame();
+        }
     }
 
     public stopGame(): void {
         if (this.intervalId) {
             clearInterval(this.intervalId);
-            this.playerList.clear();
         }
+
+        if (this.gameResolver) {
+            this.gameResolver();
+        }
+
+        this.intervalId = null;
+        this.currentPlace = 1;
+
+        for (const [player] of this.playerList) {
+            this.namespace.to(this.room).emit("gameProgressUpdate", Number(null), player);
+        }
+
+        this.playerList.clear();
     }
 
-    private async setGameTimer(): Promise<void> {
-        await this.setPreGameTimer();
+    private checkGameEnd(): boolean {
+        return [...this.playerList].every(([_, { progress }]) => progress === hundredPercent);
+    }
+
+    private endGame(): void {
+        const results = [...this.playerList]
+            .sort(([, { placement }], [, { placement: _placement }]) => {
+                const firstUserPlacement = placement || this.currentPlace;
+                const secondUserPlacement = _placement || this.currentPlace;
+
+                return firstUserPlacement - secondUserPlacement;
+            })
+            .map(([username]) => username);
+
+        this.stopGame();
+
+        this.namespace.to(this.room).emit("gameEnd", results);
+
+        this.gameDone = true;
+    }
+
+    private setGameTimer(): Promise<void> {
         this.namespace.to(this.room).emit("timerStarted");
 
         const emmiter = ((time: number): void => {
             this.namespace.to(this.room).emit("gameTimer", time);
         }).bind(this);
 
-        await this.setTimer(SECONDS_FOR_GAME, emmiter);
+        return this.setTimer(SECONDS_FOR_GAME, emmiter);
     }
 
     private setPreGameTimer(): Promise<void> {
@@ -80,6 +143,7 @@ class Game {
         return new Promise((resolve) => {
             const interval = 1000;
             let currentTime = time;
+            this.gameResolver = resolve;
 
             const recursiveTimeout = ((): void => {
                 if (!currentTime) {

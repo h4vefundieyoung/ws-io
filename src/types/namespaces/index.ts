@@ -1,5 +1,6 @@
 export { ErrorMessages, type ErrorTypes, type WSError } from "./errors.js";
 export {
+    type Acknowledgement,
     type ClientGameEvents,
     type GameNamespace,
     type GameSocket,

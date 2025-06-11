@@ -1,6 +1,7 @@
 import { appendRoomElement, updateNumberOfUsersInRoom, removeRoomElement } from "./views/room.mjs";
 import { showMessageModal, showInputModal } from "./views/modal.mjs";
 import { appendUserElement, changeReadyStatus, removeUserElement } from "./views/user.mjs";
+import { toggleDisplay } from "./init-game-event-handlers.mjs";
 
 const gamePage = document.getElementById("game-page");
 const roomsPage = document.getElementById("rooms-page");
@@ -11,8 +12,7 @@ const userWrapper = document.getElementById("users-wrapper");
 const addRoomBtn = document.getElementById("add-room-btn");
 
 const toggleView = () => {
-    gamePage.classList.toggle("display-none");
-    roomsPage.classList.toggle("display-none");
+    toggleDisplay([gamePage, roomsPage]);
 };
 
 const setRoomName = (name) => {
@@ -23,6 +23,8 @@ const isCurrentUser = (username) => {
     return username === sessionStorage.getItem("username");
 };
 
+const toggleReadinessButtonState = () => (rdyBtn.textContent = rdyBtn.textContent === "READY" ? "NOT READY" : "READY");
+
 let currentRoom;
 
 const initButtonHandlers = (socket) => {
@@ -31,7 +33,7 @@ const initButtonHandlers = (socket) => {
             title: "Enter room name",
             onSubmit: async (value) => {
                 try {
-                    socket.emit("createRoom", value);
+                    await socket.emitWithAck("createRoom", value);
                     toggleView();
                     setRoomName(value);
                     currentRoom = value;
@@ -51,7 +53,7 @@ const initButtonHandlers = (socket) => {
 
     const toggleReadinessHandler = () => {
         socket.emit("toggleReadiness");
-        rdyBtn.textContent = rdyBtn.textContent === "READY" ? "NOT READY" : "READY";
+        toggleReadinessButtonState();
     };
 
     addRoomBtn.addEventListener("click", createRoomButtonHandler);
@@ -59,7 +61,7 @@ const initButtonHandlers = (socket) => {
     rdyBtn.addEventListener("click", toggleReadinessHandler);
 };
 
-const initRoomEventsHandler = (socket) => {
+const initRoomEventHandlers = (socket) => {
     const joinRoomButtonHandler = async ({ target }) => {
         try {
             const roomName = target.closest(".room").dataset.roomName;
@@ -127,4 +129,13 @@ const initRoomEventsHandler = (socket) => {
     initButtonHandlers(socket);
 };
 
-export { initRoomEventsHandler, gamePage, roomsPage, toggleView, setRoomName, quitBtn, rdyBtn };
+export {
+    initRoomEventHandlers,
+    gamePage,
+    roomsPage,
+    toggleView,
+    setRoomName,
+    toggleReadinessButtonState,
+    quitBtn,
+    rdyBtn
+};

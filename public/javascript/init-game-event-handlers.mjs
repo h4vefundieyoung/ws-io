@@ -1,19 +1,26 @@
-import { rdyBtn, quitBtn } from "./init-room-events-handler.mjs";
+import { rdyBtn, quitBtn, toggleReadinessButtonState } from "./init-room-event-handlers.mjs";
 import { createElement } from "./helpers/dom-helper.mjs";
 import { setProgress } from "./views/user.mjs";
+import { showResultsModal } from "./views/modal.mjs";
 
 const preTimer = document.getElementById("timer");
 const textContainer = document.getElementById("text-container");
 const timer = document.getElementById("game-timer-seconds");
 const timerContainer = document.getElementById("game-timer");
 
-const toggleGameDisplayState = () => {
-    rdyBtn.classList.toggle("display-none");
-    quitBtn.classList.toggle("display-none");
-    preTimer.classList.toggle("display-none");
+const toggleButtonsDisplayState = () => {
+    toggleDisplay([quitBtn, rdyBtn]);
 };
 
-const initGameEventsHandler = (socket) => {
+const toggleStartedGameDisplayState = () => {
+    toggleDisplay([timerContainer, textContainer]);
+};
+
+const toggleDisplay = (elements) => {
+    elements.forEach((el) => el.classList.toggle("display-none"));
+};
+
+const initGameEventHandlers = (socket) => {
     let textElements;
     let pivot;
 
@@ -36,7 +43,8 @@ const initGameEventsHandler = (socket) => {
     };
 
     const gameStartHandler = async (textId) => {
-        toggleGameDisplayState();
+        toggleButtonsDisplayState();
+        toggleDisplay([preTimer]);
         const url = `./game/texts/${textId}`;
         const response = await fetch(url);
         const text = await response.text();
@@ -44,23 +52,22 @@ const initGameEventsHandler = (socket) => {
         pivot = 0;
 
         textElements = text.split("").map((char, index) => {
-            const span = createElement({ tagName: "span", attributes: { "data-index": index } });
+            const span = createElement({ tagName: "span" });
             span.textContent = char;
             return span;
         });
 
         textContainer.innerHTML = "";
         textContainer.append(...textElements);
-        console.log(textElements);
+
         textElements[pivot].classList.toggle("current-char");
 
         window.addEventListener("keydown", keyDownEventHandler);
     };
 
     const timerStartHandler = () => {
-        preTimer.classList.toggle("display-none");
-        timerContainer.classList.toggle("display-none");
-        textContainer.classList.toggle("display-none");
+        toggleStartedGameDisplayState();
+        toggleDisplay([preTimer]);
     };
 
     const pregameTimerHandler = (currentTime) => {
@@ -75,11 +82,22 @@ const initGameEventsHandler = (socket) => {
         setProgress({ username, progress });
     };
 
+    const gameEndHandler = (usersSortedArray) => {
+        toggleButtonsDisplayState();
+        toggleStartedGameDisplayState();
+        toggleReadinessButtonState();
+
+        showResultsModal({ usersSortedArray });
+
+        window.removeEventListener("keydown", keyDownEventHandler);
+    };
+
     socket.on("gameTimer", gameTimerHandler);
     socket.on("pregameTimer", pregameTimerHandler);
     socket.on("gameStarted", gameStartHandler);
     socket.on("timerStarted", timerStartHandler);
     socket.on("gameProgressUpdate", progressUpdateHandler);
+    socket.on("gameEnd", gameEndHandler);
 };
 
-export { initGameEventsHandler };
+export { initGameEventHandlers, toggleDisplay };

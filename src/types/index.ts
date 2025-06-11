@@ -1,4 +1,5 @@
 export {
+    type Acknowledgement,
     type ClientGameEvents,
     ErrorMessages,
     type ErrorTypes,

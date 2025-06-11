@@ -1,6 +1,6 @@
 import { Game } from "../modules/game.js";
 import { roomsService } from "../services/index.js";
-import { type GameNamespace, type GameSocket } from "../types/index.js";
+import { type Acknowledgement, type GameNamespace, type GameSocket } from "../types/index.js";
 import { MAXIMUM_USERS_FOR_ONE_ROOM } from "./config.js";
 
 const initRoomsHandler = (socket: GameSocket, namespace: GameNamespace): void => {
@@ -14,7 +14,17 @@ const initRoomsHandler = (socket: GameSocket, namespace: GameNamespace): void =>
         socket.data.currentRoom = roomName;
     };
 
-    const createRoomHandler = async (roomName: string, acknowledgement?: () => void): Promise<void> => {
+    const invalidateClientReadiness = (): void => {
+        const { currentRoom } = socket.data;
+
+        if (currentRoom) {
+            for (const { playerName } of roomsService.getRoomPlayers(currentRoom)) {
+                namespace.to(currentRoom).emit("readinessUpdate", playerName, false);
+            }
+        }
+    };
+
+    const createRoomHandler = async (roomName: string, acknowledgement?: Acknowledgement): Promise<void> => {
         try {
             const roomGame = new Game(namespace, roomName);
 
@@ -39,7 +49,7 @@ const initRoomsHandler = (socket: GameSocket, namespace: GameNamespace): void =>
         }
     };
 
-    const joinRoomHandler = async (roomName: string, acknowledgement?: () => void): Promise<void> => {
+    const joinRoomHandler = async (roomName: string, acknowledgement?: Acknowledgement): Promise<void> => {
         try {
             await joinRoom(roomName);
             const room = roomsService.getRoom(roomName);
@@ -60,7 +70,7 @@ const initRoomsHandler = (socket: GameSocket, namespace: GameNamespace): void =>
         }
     };
 
-    const leaveRoomHandler = async (acknowledgement?: () => void): Promise<void> => {
+    const leaveRoomHandler = async (acknowledgement?: Acknowledgement): Promise<void> => {
         const roomName = String(socket.data.currentRoom);
         const room = roomsService.getRoom(roomName);
         const playersLeft = roomsService.leaveRoom(roomName, socket.data.username);
@@ -72,7 +82,9 @@ const initRoomsHandler = (socket: GameSocket, namespace: GameNamespace): void =>
             namespace.emit("playerLeftRoom", roomName, room.players.length, socket.data.username);
 
             if (roomsService.checkRoomReadiness(roomName)) {
-                void roomsService.startGame(roomName);
+                await roomsService.startGame(roomName);
+                roomsService.invalidateRoomReadiness(roomName);
+                invalidateClientReadiness();
             }
         } else if (playersLeft === Number(null)) {
             roomsService.closeRoom(roomName);
@@ -84,7 +96,7 @@ const initRoomsHandler = (socket: GameSocket, namespace: GameNamespace): void =>
         }
     };
 
-    const toggleReadiness = (acknowledgement?: () => void): void => {
+    const toggleReadiness = async (acknowledgement?: Acknowledgement): Promise<void> => {
         const { currentRoom, username } = socket.data;
 
         if (currentRoom) {
@@ -93,7 +105,9 @@ const initRoomsHandler = (socket: GameSocket, namespace: GameNamespace): void =>
             namespace.to(currentRoom).emit("readinessUpdate", username, status);
 
             if (roomsService.checkRoomReadiness(currentRoom)) {
-                void roomsService.startGame(currentRoom);
+                await roomsService.startGame(currentRoom);
+                roomsService.invalidateRoomReadiness(currentRoom);
+                invalidateClientReadiness();
             }
 
             if (acknowledgement) {
