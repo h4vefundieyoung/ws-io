@@ -44,7 +44,7 @@ class Game {
                 player.placement = this.currentPlace++;
             }
 
-            if (this.checkGameEnd()) {
+            if (this.checkGameEnd() && !this.gameDone) {
                 this.endGame();
             }
         }
@@ -53,7 +53,7 @@ class Game {
     public removePlayer(playerName: string): void {
         this.playerList.delete(playerName);
 
-        if (this.checkGameEnd()) {
+        if (this.checkGameEnd() && !this.gameDone) {
             this.endGame();
         }
     }
@@ -101,6 +101,10 @@ class Game {
     }
 
     private checkGameEnd(): boolean {
+        if (this.playerList.size === Number(null)) {
+            return false;
+        }
+
         return [...this.playerList].every(([_, { progress }]) => progress === hundredPercent);
     }
 

@@ -24,6 +24,22 @@ const initRoomsHandler = (socket: GameSocket, namespace: GameNamespace): void =>
         }
     };
 
+    const roomAvaible = (roomName: string): void => {
+        const room = roomsService.getRoom(roomName);
+
+        if (room?.players.length && room.players.length < MAXIMUM_USERS_FOR_ONE_ROOM && !room.gameStarted) {
+            namespace.emit("roomOpened", roomName, room.players.length);
+        }
+    };
+
+    const startGame = async (roomName: string): Promise<void> => {
+        namespace.emit("roomClosed", roomName);
+        await roomsService.startGame(roomName);
+        roomsService.invalidateRoomReadiness(roomName);
+        invalidateClientReadiness();
+        roomAvaible(roomName);
+    };
+
     const createRoomHandler = async (roomName: string, acknowledgement?: Acknowledgement): Promise<void> => {
         try {
             const roomGame = new Game(namespace, roomName);
@@ -59,6 +75,10 @@ const initRoomsHandler = (socket: GameSocket, namespace: GameNamespace): void =>
                 socket.broadcast.emit("playerJoinedRoom", roomName, room.players.length, socket.data.username);
                 socket.emit("currentRoomData", roomData);
 
+                if (room.players.length === MAXIMUM_USERS_FOR_ONE_ROOM) {
+                    namespace.emit("roomClosed", roomName);
+                }
+
                 if (acknowledgement) {
                     acknowledgement();
                 }
@@ -79,12 +99,13 @@ const initRoomsHandler = (socket: GameSocket, namespace: GameNamespace): void =>
         socket.data.currentRoom = null;
 
         if (room && playersLeft) {
-            namespace.emit("playerLeftRoom", roomName, room.players.length, socket.data.username);
+            namespace.emit("playerLeftRoom", roomName, playersLeft, socket.data.username);
 
             if (roomsService.checkRoomReadiness(roomName)) {
-                await roomsService.startGame(roomName);
-                roomsService.invalidateRoomReadiness(roomName);
-                invalidateClientReadiness();
+                await startGame(roomName);
+                // eslint-disable-next-line @typescript-eslint/no-magic-numbers
+            } else if (playersLeft === MAXIMUM_USERS_FOR_ONE_ROOM - 1) {
+                roomAvaible(roomName);
             }
         } else if (playersLeft === Number(null)) {
             roomsService.closeRoom(roomName);
@@ -105,9 +126,7 @@ const initRoomsHandler = (socket: GameSocket, namespace: GameNamespace): void =>
             namespace.to(currentRoom).emit("readinessUpdate", username, status);
 
             if (roomsService.checkRoomReadiness(currentRoom)) {
-                await roomsService.startGame(currentRoom);
-                roomsService.invalidateRoomReadiness(currentRoom);
-                invalidateClientReadiness();
+                await startGame(currentRoom);
             }
 
             if (acknowledgement) {
