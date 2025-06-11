@@ -49,6 +49,10 @@ const initButtonHandlers = (socket) => {
         currentRoom = null;
         toggleView();
         userWrapper.innerHTML = "";
+
+        if (rdyBtn.textContent === "NOT READY") {
+            toggleReadinessButtonState();
+        }
     };
 
     const toggleReadinessHandler = () => {
@@ -75,11 +79,11 @@ const initRoomEventHandlers = (socket) => {
     };
 
     const onCurrentRoomData = (roomdata) => {
-        roomdata.players.forEach((player) =>
+        roomdata.players.forEach(({ playerStatus, playerName }) =>
             appendUserElement({
-                username: player.playerName,
-                ready: player.status,
-                isCurrentUser: isCurrentUser(player.playerName)
+                username: playerName,
+                ready: playerStatus,
+                isCurrentUser: isCurrentUser(playerName)
             })
         );
     };

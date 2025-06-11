@@ -33,6 +33,12 @@ const initRoomsHandler = (socket: GameSocket, namespace: GameNamespace): void =>
     };
 
     const startGame = async (roomName: string): Promise<void> => {
+        const room = roomsService.getRoom(roomName);
+
+        if (room?.gameStarted) {
+            return;
+        }
+
         namespace.emit("roomClosed", roomName);
         await roomsService.startGame(roomName);
         roomsService.invalidateRoomReadiness(roomName);

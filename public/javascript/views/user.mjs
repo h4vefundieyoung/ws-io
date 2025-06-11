@@ -1,4 +1,4 @@
-import { addClass, createElement } from "../helpers/dom-helper.mjs";
+import { addClass, createElement, removeClass } from "../helpers/dom-helper.mjs";
 
 const appendUserElement = ({ username, ready, isCurrentUser }) => {
     const usersContainer = document.querySelector("#users-wrapper");
@@ -62,6 +62,7 @@ const setProgress = ({ username, progress }) => {
         addClass(progressElement, "finished");
     } else {
         progressElement.style.width = `${progress}%`;
+        removeClass(progressElement, "finished");
     }
 };
 
